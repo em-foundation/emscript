@@ -35,8 +35,11 @@ export function make(expr: Ts.Expression): string {
             return `'${sval.slice(2, -1)}'`
         }
         else {
-            return sval
+            return mkTextVal(etxt)
         }
+    }
+    else if (Ts.isNoSubstitutionTemplateLiteral(expr)) {
+        return mkTextVal(expr.text)
     }
     else if (Ts.isLiteralExpression(expr)) {
         return txt
@@ -361,7 +364,7 @@ function mkText(expr: Ts.CallExpression, txt: string): string | null {
 }
 
 export function mkTextVal(txt: string): string {
-    const len = (unescapeJs(txt) as string).length
+    const len = Buffer.byteLength(txt, 'utf8')
     return `em::text_t(${JSON.stringify(txt)}, ${len})`
 }
 

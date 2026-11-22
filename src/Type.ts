@@ -66,6 +66,11 @@ export function make(type: Ts.TypeNode, tdef?: string, sf?: Ts.SourceFile): stri
     else if (Ts.isTupleTypeNode(type)) {
         res = '()'
     }
+    else if (type.kind === Ts.SyntaxKind.StringKeyword
+        || (Ts.isLiteralTypeNode(type) && Ts.isStringLiteral(type.literal))) {
+        res = 'em::text_t'
+        if (tdef) res += ` ${tdef}`
+    }
     else if (isVoid(type)) {
         res = 'void'
     }

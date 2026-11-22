@@ -67,6 +67,10 @@ export function getObj(name: string): any {
 }
 
 function printVal(val: any, ts?: string) {
+    if (typeof val === 'string') {
+        Out.print("%1", Expr.mkTextVal(val))
+        return
+    }
     if (typeof val === 'number' || typeof val === 'boolean') {
         const vs = val.toString()
         const suf = (vs.indexOf('.') != -1) ? 'f' : ''
