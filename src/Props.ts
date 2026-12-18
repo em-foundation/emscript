@@ -56,10 +56,10 @@ export function addPackage(name: string) {
     cur_pkgs.unshift(Path.dirname(path))
 }
 
-export function addSetup(name: string) {
+function addSetup(name: string) {
     const sa = name.split(SETUP_SEP)
     const path = Path.join(root_dir, sa[0], `setup-${sa[1]}.ini`)
-    addWorkspaceProps(path)
+    applyWorkspaceProps(readProps(path))
     cur_props.set(PROP_EXTENDS, name)
 }
 
@@ -73,16 +73,18 @@ export function addToolsHome(projDir: string) {
     Err.fail('no tools directory configured or found')
 }
 
-export function addWorkspace() {
+export function addWorkspace(setupOverride?: string) {
     let path = Path.join(root_dir, ROOT_INI_FILE)
     if (!Fs.existsSync(path)) {
         Fs.writeFileSync(path, '')
     }
-    addWorkspaceProps(path)
+    const pm = readProps(path)
+    if (setupOverride) pm.delete(PROP_EXTENDS)
+    applyWorkspaceProps(pm)
+    if (setupOverride) addSetup(setupOverride)
 }
 
-function addWorkspaceProps(ppath: string) {
-    const pm = readProps(ppath)
+function applyWorkspaceProps(pm: PropMap) {
     applyExtends(pm)
     applyRequires(pm)
     pm.forEach((v, k) => {
@@ -152,6 +154,8 @@ export function init(dir: string) {
     root_dir = dir
     cur_props.clear()
     cur_pkgs = []
+    done_set.clear()
+    work_set.clear()
 }
 
 export function print() {
