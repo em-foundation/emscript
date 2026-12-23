@@ -98,6 +98,7 @@ export function exec() {
         call('em$construct', u)
         usedSet.add(u.$U.uid)
     })
+    ;(global as any).$$used = usedSet
     const cwd = process.cwd()
     process.chdir(Session.getBuildDir())
     $$uarrTop.forEach(u => {

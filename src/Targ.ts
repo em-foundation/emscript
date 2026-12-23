@@ -44,6 +44,22 @@ export function context(): Context {
     return curCtx
 }
 
+const metaGlobals = globalThis as typeof globalThis & {
+    $property<T>(name: string, fallback: T): T
+}
+
+function overlayName(ud: Unit.Desc): string | undefined {
+    const overlay = ud.$uobj?.em$meta?.em$overlay
+    if (typeof overlay === 'string' && metaGlobals.$property('em.build.BootFlash', false)) return overlay
+}
+
+export function overlayFunctionAttr(): string {
+    const overlay = overlayName(curCtx.ud)
+    if (overlay === undefined) return ''
+    const section = JSON.stringify(`.overlay.${overlay}.text`)
+    return `__attribute__((section(${section}), noinline)) `
+}
+
 function genBody(ud: Unit.Desc) {
     Out.open(`${Session.getBuildDir()}/${ud.id}.cpp`)
     Out.addText(`#include "${ud.id}.hpp"\n\n`)
@@ -202,6 +218,14 @@ function genSpecial(ulist: Array<[string, any]>, name: string, card: 'ALL' | 'FI
 }
 
 function genStmts(ud: Unit.Desc) {
+    const overlay = overlayName(ud)
+    const stagedStorage = overlay !== undefined && metaGlobals.$property('em.build.Compiler', 'llvm') === 'llvm'
+    if (stagedStorage) {
+        const data = JSON.stringify(`.overlay.${overlay}.data`)
+        const bss = JSON.stringify(`.overlay.${overlay}.bss`)
+        const rodata = JSON.stringify(`.overlay.${overlay}.rodata`)
+        Out.addText(`#pragma clang section data=${data} bss=${bss} rodata=${rodata}\n`)
+    }
     ud.sf.statements.forEach(node => {
         if (testForMethod(node) !== null) return
         if (Ts.isClassDeclaration(node) && Decl.isStructDecl(node)) {
@@ -212,6 +236,7 @@ function genStmts(ud: Unit.Desc) {
         }
         Stmt.generate(node)
     })
+    if (stagedStorage) Out.addText('#pragma clang section data="" bss="" rodata=""\n')
 }
 
 function genStructMethods(ud: Unit.Desc) {
@@ -220,7 +245,7 @@ function genStructMethods(ud: Unit.Desc) {
         if (tup) {
             const [def, cls, met] = tup
             const ts = def.type ? Type.make(def.type) : 'void'
-            Out.print("%t%1 %2::%3(", ts, cls, met)
+            Out.print("%t%1%2 %3::%4(", overlayFunctionAttr(), ts, cls, met)
             Decl.genParameters(def.parameters.slice(1))
             Out.print(") {\n%+")
             def.body.statements.forEach(stmt => Stmt.generate(stmt))
