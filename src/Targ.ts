@@ -170,7 +170,7 @@ function genMain() {
     Out.print('%twhile (dummy) ;\n')
     Out.print('%-}\n')
     const ubot = Array.from($$units.entries())
-    const utop = ubot.reverse()
+    const utop = [...ubot].reverse()
     Out.print('static void em__fail() {\n%+')
     genSpecial(ubot, 'em$fail', 'FIRST')
     Out.print('%tem__done();\n')
