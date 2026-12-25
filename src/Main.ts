@@ -22,7 +22,7 @@ import * as Unit from './Unit'
 declare global {
     const $$tdefs: Map<string, string>
     const $$units: Map<string, any>
-    const $$used: ReadonlySet<string>
+    const $$uses: ReadonlyMap<string, ReadonlySet<string>>
 }
 
 (global as any).$$tdefs = new Map();

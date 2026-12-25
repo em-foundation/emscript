@@ -41,6 +41,7 @@ function call(fn: string, u: any) {
     }
 }
 
+
 export function exec() {
     for (const uid of curUidList) {
         const ud = Unit.units().get(uid)!
@@ -62,58 +63,64 @@ export function exec() {
     $$units.forEach((uobj, uid) => {
         if (uobj.$U._used) workSet.add(uid)
     })
-    const usedSet = new Set<string>()
+    const usesMap = new Map<string, Set<string>>()
     const nextSet = new Set<string>()
     while (workSet.size > 0) {
-        workSet.forEach
         nextSet.clear()
         workSet.forEach(uid => {
-            if (usedSet.has(uid)) return
+            if (usesMap.has(uid)) return
             const ud = Unit.units().get(uid)!
             if (ud.kind == 'TEMPLATE') return
-            usedSet.add(uid)
+            const uses = new Set<string>()
+            usesMap.set(uid, uses)
             if (ud.kind == 'COMPOSITE') return
             ud.imports.forEach(iid => {
-                nextSet.add(iid)
+                uses.add(iid)
             })
             const uobj = $$units.get(uid)!
             for (const p in uobj) {
                 const cobj = uobj[p]
                 if (cobj.$$em$config != 'proxy') continue
                 if (!cobj.bound) Err.fail(`unbound proxy: ${uid}.${p}`)
-                nextSet.add(cobj.$$dlg.$U.uid)
+                uses.add(cobj.$$dlg.$U.uid)
             }
             for (const p in uobj.em$decls) {
                 const cobj = uobj.em$decls[p]
                 if (!cobj || cobj.$$em$config != 'proxy') continue
                 if (!cobj.bound) Err.fail(`unbound proxy: ${uid}.${p}`)
-                nextSet.add(cobj.$$dlg.$U.uid)
+                uses.add(cobj.$$dlg.$U.uid)
             }
+            uses.forEach(iid => nextSet.add(iid))
         })
         workSet.clear()
         nextSet.forEach(uid => workSet.add(uid))
     }
-    $$uarrTop.forEach(u => {
-        if (!usedSet.has(u.$U.uid)) return
-        call('em$construct', u)
-        usedSet.add(u.$U.uid)
+    usesMap.forEach(uses => {
+        uses.forEach(iid => {
+            if (!usesMap.has(iid)) uses.delete(iid)
+        })
     })
-    ;(global as any).$$used = usedSet
+    $$uarrTop.forEach(u => {
+        if (!usesMap.has(u.$U.uid)) return
+        call('em$construct', u)
+    })
+        ; (global as any).$$uses = usesMap
     const cwd = process.cwd()
     process.chdir(Session.getBuildDir())
     $$uarrTop.forEach(u => {
-        if (!usedSet.has(u.$U.uid)) return
+        if (!usesMap.has(u.$U.uid)) return
         call('em$generate', u)
     })
     process.chdir(cwd)
     const res = new Map<string, any>()
     curUidList.forEach(uid => {
-        if (!usedSet.has(uid)) return
+        if (!usesMap.has(uid)) return
         const ud = Unit.units().get(uid)!
         if (ud.kind == 'MODULE') res.set(uid, $$units.get(uid))
     })
     Session.setUnits(res)
 }
+
 
 function expand(doneSet: Set<string>): Array<string> {
     let res = new Array<string>
