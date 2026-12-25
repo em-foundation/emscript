@@ -105,6 +105,12 @@ export function exec() {
         call('em$construct', u)
     })
         ; (global as any).$$uses = usesMap
+    const usesJson = Object.fromEntries(
+        Array.from(usesMap.keys()).sort().map(uid => [
+            uid, Array.from(usesMap.get(uid)!).sort()
+        ])
+    )
+    Fs.writeFileSync(Path.join(Session.getBuildDir(), 'uses.json'), JSON.stringify(usesJson, null, 4) + '\n')
     const cwd = process.cwd()
     process.chdir(Session.getBuildDir())
     $$uarrTop.forEach(u => {
