@@ -19,6 +19,12 @@ export interface Context {
 const unitGenSet = new Set<string>()
 const unitTab = Unit.units()
 
+const metaGlobals = globalThis as typeof globalThis & {
+    $property<T>(name: string, fallback: T): T
+}
+
+const overlayMap = new Map<string, string>()
+
 let $$units: Map<string, any>
 
 let curCtx: Context = { gen: 'UNK' } as Context
@@ -44,13 +50,20 @@ export function context(): Context {
     return curCtx
 }
 
-const metaGlobals = globalThis as typeof globalThis & {
-    $property<T>(name: string, fallback: T): T
+function initOverlays() {
+    overlayMap.clear()
+    if (!metaGlobals.$property('em.build.BootFlash', false)) return
+    const prefix = 'em.overlay.'
+    for (const key of Object.keys(metaGlobals.$property)) {
+        if (!key.startsWith(prefix)) continue
+        const name = key.slice(prefix.length)
+        const buckets = metaGlobals.$property(key, '').split(',')
+        for (const bucket of buckets) overlayMap.set(bucket.trim(), name)
+    }
 }
 
 function overlayName(ud: Unit.Desc): string | undefined {
-    const overlay = ud.$uobj?.em$meta?.em$overlay
-    if (typeof overlay === 'string' && metaGlobals.$property('em.build.BootFlash', false)) return overlay
+    return overlayMap.get(ud.id.split('/')[0])
 }
 
 export function overlayFunctionAttr(): string {
@@ -326,6 +339,7 @@ function genUsing(ud: Unit.Desc) {
 }
 
 export function generate() {
+    initOverlays()
     $$units = Session.getUnits()
     for (let k of $$units.keys()) genUnit(k)
     genMain()

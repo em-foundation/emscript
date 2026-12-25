@@ -48,7 +48,7 @@ export function generate(decl: Ts.Declaration) {
         const name = decl.name!.text
         const es = name.endsWith('$$') ? 'extern "C" ' : Targ.isHdr() ? 'static ' : ''
         const ts = (decl.type) ? Type.make(decl.type) : 'void'
-        const attr = Targ.isBody() && decl.body ? Targ.overlayFunctionAttr() : ''
+        const attr = Targ.isBody() && decl.body && name !== 'em$startup' ? Targ.overlayFunctionAttr() : ''
         Out.print("%t%1%2%3 %4(", es, attr, ts, name)
         genParameters([...decl.parameters])
         Out.addText(')')
