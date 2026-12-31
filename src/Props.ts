@@ -112,6 +112,10 @@ export function bindProg(prog: string) {
     cur_props.set(PROP_PROG, prog)
 }
 
+export function applyOverrides(overrides: PropMap) {
+    overrides.forEach((value, name) => cur_props.set(name, value))
+}
+
 export function getBoardKind(): string {
     return cur_props.get(PROP_BOARD)!
 }

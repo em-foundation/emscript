@@ -45,6 +45,7 @@ CMD.command('build')
     .option('-m --meta', 'meta-program only', false)
     .option('-B --board <board-name>', `bind board`)
     .option('-S --setup-properties <setup-name>', `add definitions '<setup-name>-setup.properties'`)
+    .option('-D --define <name=value>', 'override a build property (repeatable)', collectDefinition)
     .option('--imports', 'display imports hiearchy', false)
     .requiredOption(
         '-u --unit <qualified-name>',
@@ -128,6 +129,19 @@ CMD.command('semtoks')
 let t0 = Date.now()
 CMD.parse(process.argv)
 
+function collectDefinition(definition: string, definitions: Map<string, string> = new Map()) {
+    const separator = definition.indexOf('=')
+    const name = separator < 0 ? '' : definition.slice(0, separator).trim()
+    if (!name) {
+        throw new Commander.InvalidArgumentError('expected name=value')
+    }
+    if ([Props.PROP_BOARD, Props.PROP_DISTRO, Props.PROP_EXTENDS, Props.PROP_PROG, Props.PROP_REQUIRES].includes(name)) {
+        throw new Commander.InvalidArgumentError(`'${name}' is resolved during setup`)
+    }
+    definitions.set(name, definition.slice(separator + 1))
+    return definitions
+}
+
 function doBuild(opts: any): void {
     const upath = opts.unit
     if (!Fs.existsSync(upath)) {
@@ -152,6 +166,7 @@ function doBuild(opts: any): void {
         Props.bindBoard(opts.board)
     }
     Props.bindProg(Session.mkUid(upath))
+    if (opts.define) Props.applyOverrides(opts.define)
     if (!Props.getSetup()) {
         console.error('*** no setup defined')
         process.exit(1)
